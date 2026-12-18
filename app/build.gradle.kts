@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+// Config lookup: environment variable first, then Gradle property (~/.gradle/gradle.properties).
+fun config(name: String) = System.getenv(name) ?: project.findProperty(name) as String?
 android {
     namespace = "com.ictverse.lab"
     compileSdk = 35
@@ -10,14 +12,26 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
+    signingConfigs {
+        create("release") {
+            storeFile = file(config("RELEASE_STORE_FILE")!!)
+            storePassword = config("RELEASE_PASSWORD")
+            keyAlias = "ictverse"
+            keyPassword = config("RELEASE_PASSWORD")
+        }
+    }
+    buildTypes { release { signingConfig = signingConfigs.getByName("release") } }
     flavorDimensions += "role"
     productFlavors {
         create("student") {
             dimension = "role"
             manifestPlaceholders["label"] = "ICTVerse"
-            buildConfigField("String", "ADMIN_KEY", "\"${project.findProperty("ADMIN_PUBLIC_KEY") ?: ""}\"")
+            buildConfigField("String", "ADMIN_KEY", "\"${config("ADMIN_PUBLIC_KEY") ?: ""}\"")
         }
-        create("admin") { dimension = "role"; applicationIdSuffix = ".admin"; manifestPlaceholders["label"] = "ICTVerse Admin" }
+        create("admin") {
+            dimension = "role"; applicationIdSuffix = ".admin"; manifestPlaceholders["label"] = "ICTVerse Admin"
+            buildConfigField("String", "ADMIN_PRIVATE_KEY", "\"${config("ADMIN_PRIVATE_KEY") ?: ""}\"")
+        }
     }
 }
 dependencies {
