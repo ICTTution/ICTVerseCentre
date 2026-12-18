@@ -6,9 +6,6 @@ on:
       version: { type: string, required: true }  # e.g. 1.2.0
       publish_release: { type: boolean, default: false }
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest

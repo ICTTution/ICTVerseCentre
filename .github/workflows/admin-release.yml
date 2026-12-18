@@ -6,6 +6,9 @@ on:
         description: Tag version (e.g. 1.2.0)
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   release:
     if: github.ref_name == 'main' || github.ref_name == 'dev'
