@@ -48,3 +48,17 @@ jobs:
         with:
           name: ictverse-${{ inputs.flavor }}-${{ inputs.version }}
           path: ictverse-*.apk
+      - name: Keep only the last 5 builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          lower="${FLAVOR,,}"
+          if [[ "${{ inputs.publish_release }}" == true ]]; then
+            gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt \
+              --jq "[.[] | select(.tagName | startswith(\"$lower-v\"))] | sort_by(.createdAt) | reverse | .[5:][].tagName" |
+              xargs -r -n1 gh release delete --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          else
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+              --jq "[.artifacts[] | select(.name | startswith(\"ictverse-$FLAVOR-\"))] | sort_by(.created_at) | reverse | .[5:][].id" |
+              xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/{}"
+          fi
