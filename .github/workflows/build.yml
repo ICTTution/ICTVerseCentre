@@ -28,7 +28,10 @@ jobs:
           ADMIN_PRIVATE_KEY: ${{ inputs.flavor == 'Admin' && secrets.ADMIN_PRIVATE_KEY || '' }}
           VERSION_NAME: ${{ inputs.version }}
           VERSION_CODE: ${{ github.run_number }}
-        run: ./gradlew "assemble${FLAVOR}Release"
+        run: |
+          # Maven Central sometimes rate-limits shared runners (HTTP 429), so retry.
+          for i in 1 2 3; do ./gradlew "assemble${FLAVOR}Release" && exit 0; sleep 60; done
+          exit 1
       - name: Rename APK
         run: |
           lower="${FLAVOR,,}"
