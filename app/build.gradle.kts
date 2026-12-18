@@ -8,7 +8,7 @@ fun config(name: String) = System.getenv(name) ?: project.findProperty(name) as 
 android {
     namespace = "com.ictverse.lab"
     compileSdk = 35
-    defaultConfig { applicationId = "com.ictverse.lab"; minSdk = 26; targetSdk = 35; versionCode = 1; versionName = "1.0" }
+    defaultConfig { applicationId = "com.ictverse.lab"; minSdk = 26; targetSdk = 35; versionCode = config("VERSION_CODE")?.toInt() ?: 1; versionName = config("VERSION_NAME") ?: "1.0" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }

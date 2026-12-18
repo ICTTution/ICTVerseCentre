@@ -1,0 +1,17 @@
+name: Student release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Tag version (e.g. 1.2.0)
+        required: true
+
+jobs:
+  release:
+    if: github.ref_name == 'main' || github.ref_name == 'dev'
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
+    with:
+      flavor: Student
+      version: ${{ inputs.version }}
+      publish_release: true
