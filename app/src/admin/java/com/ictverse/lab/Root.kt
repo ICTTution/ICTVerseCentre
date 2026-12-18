@@ -1,7 +1,5 @@
 package com.ictverse.lab
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.*
@@ -9,39 +7,28 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import java.security.*
-import java.security.spec.ECGenParameterSpec
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.PKCS8EncodedKeySpec
 import java.time.LocalDate
 
-// The private key is created on this phone and never leaves the Android Keystore.
-private fun keys(): KeyStore {
-    val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-    if (!ks.containsAlias("admin")) KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").run {
-        initialize(KeyGenParameterSpec.Builder("admin", KeyProperties.PURPOSE_SIGN)
-            .setDigests(KeyProperties.DIGEST_SHA256)
-            .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1")).build())
-        generateKeyPair()
-    }
-    return ks
-}
-
-private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.NO_WRAP)
-
+// shortcut: private key is baked into this APK (build-time ADMIN_PRIVATE_KEY), so share Admin only with trusted people.
 private fun issue(id: String, days: Long): String {
     val expiry = LocalDate.now().toEpochDay() + days
+    val key = KeyFactory.getInstance("EC")
+        .generatePrivate(PKCS8EncodedKeySpec(Base64.decode(BuildConfig.ADMIN_PRIVATE_KEY, Base64.DEFAULT)))
     val sig = Signature.getInstance("SHA256withECDSA").run {
-        initSign(keys().getKey("admin", null) as PrivateKey)
+        initSign(key)
         update("$id|$expiry".toByteArray())
         sign()
     }
-    return "$expiry.${b64(sig)}"
+    return "$expiry.${Base64.encodeToString(sig, Base64.NO_WRAP)}"
 }
 
 @Composable
 fun Root(store: Store) {
     val prefs = LocalContext.current.getSharedPreferences("admin", Context.MODE_PRIVATE)
     val clip = LocalClipboardManager.current
-    val publicKey = remember { b64(keys().getCertificate("admin").publicKey.encoded) }
     var name by remember { mutableStateOf("") }
     var id by remember { mutableStateOf("") }
     var days by remember { mutableStateOf("365") }
@@ -51,7 +38,6 @@ fun Root(store: Store) {
     BackHandler(learn) { learn = false }
     if (learn) App(store) else Page {
         Text("ICTVerse Admin", style = MaterialTheme.typography.headlineMedium)
-        Wide("Copy public key (needed once to build the student app)") { clip.setText(AnnotatedString(publicKey)) }
         OutlinedTextField(name, { name = it }, label = { Text("Student name") })
         OutlinedTextField(id, { id = it.trim(); code = "" }, label = { Text("Student's Device ID") })
         OutlinedTextField(days, { days = it.filter(Char::isDigit).take(4) }, label = { Text("Valid for (days)") })
